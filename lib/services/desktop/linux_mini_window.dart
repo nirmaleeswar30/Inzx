@@ -1,11 +1,17 @@
 import 'package:flutter/widgets.dart';
 
 import 'app_window.dart';
+import 'mini_window_size.dart';
 
 /// Standard GTK window operations for Linux desktops without a dedicated IPC
 /// backend. Requests are asynchronous: verify configure replies before moving
 /// on, and stop after a bounded wait if the compositor refuses the request.
 class LinuxMiniWindow {
+  static final _miniSize = Size(
+    kLinuxMiniWidth.toDouble(),
+    kLinuxMiniHeight.toDouble(),
+  );
+
   Rect? _bounds;
   bool _maximized = false;
   bool? _alwaysOnTop;
@@ -42,10 +48,11 @@ class LinuxMiniWindow {
     final window = desktopWindow;
     // Reissue a few times because GTK size hints may arrive after the request.
     for (var attempt = 0; attempt < 10; attempt++) {
-      await window.setSize(const Size(320, 340));
+      await window.setSize(_miniSize);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       final size = await window.getSize();
-      if ((size.width - 320).abs() <= 1 && (size.height - 340).abs() <= 1) {
+      if ((size.width - _miniSize.width).abs() <= 1 &&
+          (size.height - _miniSize.height).abs() <= 1) {
         if (_alwaysOnTop != null) {
           try {
             await window.setAlwaysOnTop(true);
@@ -54,7 +61,10 @@ class LinuxMiniWindow {
         return;
       }
     }
-    throw StateError('The compositor refused the 320 × 340 miniplayer size');
+    throw StateError(
+      'The compositor refused the $kLinuxMiniWidth × $kLinuxMiniHeight '
+      'miniplayer size',
+    );
   }
 
   Future<void> restore() async {

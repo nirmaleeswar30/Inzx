@@ -6,8 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inzx/screens/widgets/desktop_player_bar.dart';
 import 'package:inzx/screens/widgets/desktop_shell.dart';
+import 'package:inzx/services/desktop/mini_window_size.dart';
 
 import '../helpers/fake_desktop_window.dart';
+
+/// The miniplayer size the platform running the tests asks for.
+final _miniSize = Platform.isLinux
+    ? Size(kLinuxMiniWidth.toDouble(), kLinuxMiniHeight.toDouble())
+    : const Size(320, 340);
 
 void main() {
   testWidgets('mini cycles, fullscreen guard and capture failures', (
@@ -89,10 +95,14 @@ void main() {
       await finish(Future.wait([first, leave, again]));
       expect(desktopMiniMode.value, isTrue);
       final sizes = calls.where(
-        (c) => c.method == 'setBounds' && c.arguments['width'] == 320.0,
+        (c) =>
+            c.method == 'setBounds' && c.arguments['width'] == _miniSize.width,
       );
       expect(sizes.length, 8);
-      expect(sizes.every((c) => c.arguments['height'] == 340.0), isTrue);
+      expect(
+        sizes.every((c) => c.arguments['height'] == _miniSize.height),
+        isTrue,
+      );
       await finish(exitDesktopMiniMode());
     }
   });

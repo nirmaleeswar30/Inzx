@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inzx/services/desktop/linux_mini_window.dart';
+import 'package:inzx/services/desktop/mini_window_size.dart';
 
 import '../../helpers/fake_desktop_window.dart';
 
@@ -58,7 +59,7 @@ void main() {
           }
           return {'x': 30.0, 'y': 40.0, 'width': width, 'height': height};
         case 'setBounds':
-          if (args!['width'] == 320.0) {
+          if (args!['width'] == kLinuxMiniWidth) {
             resizeRequests++;
             // Simulate delayed GTK hints, then an accepted configure.
             if (refuse || resizeRequests < 3) return null;
@@ -84,7 +85,7 @@ void main() {
       expect(fullscreen, isFalse);
       expect(maximized, isFalse);
       await window.enter();
-      expect([width, height], [320, 340]);
+      expect([width, height], [kLinuxMiniWidth, kLinuxMiniHeight]);
       expect(resizeRequests, 3);
       await window.restore();
       expect([width, height], [1280, 800]);
@@ -98,7 +99,7 @@ void main() {
     final window = LinuxMiniWindow();
     await window.prepare();
     await window.enter();
-    expect(width, 320);
+    expect(width, kLinuxMiniWidth);
     await window.restore();
     expect(calls.where((c) => c.method == 'setAlwaysOnTop'), isEmpty);
   });
@@ -123,7 +124,7 @@ void main() {
 
       refuseRestore = true;
       await expectLater(window.restore(), throwsStateError);
-      expect([width, height], [320, 340]);
+      expect([width, height], [kLinuxMiniWidth, kLinuxMiniHeight]);
       expect(maximized, isFalse);
 
       refuseRestore = false;

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inzx/services/desktop/hyprland_mini_window.dart';
+import 'package:inzx/services/desktop/mini_window_size.dart';
 
 void main() {
   const env = {'HYPRLAND_INSTANCE_SIGNATURE': 'test'};
@@ -12,6 +13,7 @@ void main() {
   late String response;
   late int delayedResizes;
   late bool restoreClientMaxOnClear;
+  late bool pinRefused;
 
   Future<ProcessResult> run(List<String> args) async {
     calls.add(args);
@@ -37,6 +39,15 @@ void main() {
         current['floating'] = true;
       } else if (args.contains('settiled')) {
         current['floating'] = false;
+      }
+      // Hyprland pins floating windows only, and warns (exit 0) otherwise.
+      if (command.contains('window.pin') || args.contains('pin')) {
+        if (current['floating'] != true || pinRefused) {
+          return ProcessResult(0, 0, 'warning: not pinnable', '');
+        }
+        current['pinned'] = args.first == 'dispatch'
+            ? current['pinned'] != true
+            : command.contains('action = "on"');
       }
       if (command.contains('fullscreen_state')) {
         final state = RegExp(
@@ -89,6 +100,7 @@ void main() {
     response = 'ok';
     delayedResizes = 0;
     restoreClientMaxOnClear = false;
+    pinRefused = false;
   });
 
   test('other desktops do not call hyprctl', () async {
@@ -97,16 +109,18 @@ void main() {
   });
 
   test(
-    'repeated mini/normal cycles preserve tiling and use 320x340 every time',
+    'repeated mini/normal cycles preserve tiling and use the miniplayer size every time',
     () async {
       for (var cycle = 0; cycle < 3; cycle++) {
         final window = (await capture())!;
         await window.prepare();
         await window.enter();
         expect(current['floating'], isTrue);
-        expect(current['size'], [320, 340]);
+        expect(current['size'], [kLinuxMiniWidth, kLinuxMiniHeight]);
+        expect(current['pinned'], isTrue);
         await window.restore();
         expect(current['floating'], isFalse);
+        expect(current['pinned'], isFalse);
       }
       expect(commands().every((c) => c.contains('address:0x123abc')), isTrue);
     },
@@ -124,7 +138,7 @@ void main() {
         await window.prepare();
         await window.enter();
         expect(current['fullscreen'], 0);
-        expect(current['size'], [320, 340]);
+        expect(current['size'], [kLinuxMiniWidth, kLinuxMiniHeight]);
         // A compositor keybind can make the mini window fullscreen too.
         current['fullscreen'] = 1;
         await window.restore();
@@ -141,7 +155,7 @@ void main() {
       delayedResizes = 2;
       final window = (await capture())!;
       await window.enter();
-      expect(current['size'], [320, 340]);
+      expect(current['size'], [kLinuxMiniWidth, kLinuxMiniHeight]);
       expect(commands().where((c) => c.contains('window.resize')).length, 3);
     },
   );
@@ -165,7 +179,7 @@ void main() {
           final window = (await capture())!;
           await window.prepare();
           await window.enter();
-          expect(current['size'], [320, 340]);
+          expect(current['size'], [kLinuxMiniWidth, kLinuxMiniHeight]);
           expect(current['fullscreen'], 0);
           expect(current['fullscreenClient'], 0);
           await window.restore();
@@ -201,7 +215,7 @@ void main() {
     await window.prepare();
     await window.enter();
     expect(current['fullscreenClient'], 0);
-    expect(current['size'], [320, 340]);
+    expect(current['size'], [kLinuxMiniWidth, kLinuxMiniHeight]);
     expect(
       commands().where((c) => c.contains('internal = 0, client = 0')),
       hasLength(2),
@@ -215,9 +229,36 @@ void main() {
     await window.restore();
     expect(commands(), [
       'dispatch setfloating address:0x123abc',
-      'dispatch resizewindowpixel exact 320 340,address:0x123abc',
+      'dispatch resizewindowpixel exact $kLinuxMiniWidth $kLinuxMiniHeight,'
+          'address:0x123abc',
+      'dispatch pin address:0x123abc',
+      'dispatch pin address:0x123abc',
       'dispatch settiled address:0x123abc',
     ]);
+  });
+
+  test('keeps a pin the user set on a floating window', () async {
+    current
+      ..['floating'] = true
+      ..['pinned'] = true;
+    final window = (await capture())!;
+    await window.prepare();
+    await window.enter();
+    expect(current['pinned'], isTrue);
+    await window.restore();
+    expect(current['floating'], isTrue);
+    expect(current['pinned'], isTrue);
+    expect(commands().where((c) => c.contains('window.pin')), isEmpty);
+  });
+
+  test('a refused pin still enters the miniplayer', () async {
+    final window = (await capture())!;
+    await window.prepare();
+    // Float succeeds but the compositor will not pin.
+    pinRefused = true;
+    await window.enter();
+    expect(current['size'], [kLinuxMiniWidth, kLinuxMiniHeight]);
+    expect(current['pinned'], isNot(isTrue));
   });
 
   test(

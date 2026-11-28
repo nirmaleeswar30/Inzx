@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'mini_window_size.dart';
+
 /// A snapshot of this process's window, never the currently focused window.
 /// Wayland clients cannot position/resize themselves reliably under a tiling
 /// compositor, so the mini-player button asks Hyprland to do that explicitly.
@@ -81,6 +83,24 @@ class HyprlandMiniWindow {
     ['dispatch', value ? 'setfloating' : 'settiled', _selector],
   );
 
+  /// Pin (keep above every window, on every workspace) or unpin. Legacy
+  /// `pin` toggles, so send it only when the state differs. Hyprland pins
+  /// floating windows only, and refuses others with a warning, not an error,
+  /// so check the result.
+  Future<void> _pin(bool value) async {
+    if (((await _current())['pinned'] == true) == value) return;
+    await _command(
+      'hl.dsp.window.pin({action = "${value ? 'on' : 'off'}", '
+      'window = "$_selector"})',
+      ['dispatch', 'pin', _selector],
+    );
+    if (((await _current())['pinned'] == true) != value) {
+      throw StateError(
+        'Hyprland did not ${value ? 'pin' : 'unpin'} the window',
+      );
+    }
+  }
+
   Future<void> _resize(int width, int height) => _command(
     'hl.dsp.window.resize({x = $width, y = $height, relative = false, '
     'window = "$_selector"})',
@@ -154,11 +174,21 @@ class HyprlandMiniWindow {
   Future<void> enter() async {
     await _leaveFullscreen(await _current());
     await _float(true);
-    await _resizeSettled(320, 340);
+    await _resizeSettled(kLinuxMiniWidth, kLinuxMiniHeight);
+    // Stay above other windows, as on Windows. Optional: a miniplayer that
+    // can be covered is still better than none.
+    try {
+      await _pin(true);
+    } catch (_) {}
   }
 
   Future<void> restore() async {
     await _leaveFullscreen(await _current());
+    // Unpin first: only floating windows can be pinned, so a pinned window
+    // cannot go back to tiling. Keep a pin the user had set themselves.
+    try {
+      await _pin(_window['floating'] == true && _window['pinned'] == true);
+    } catch (_) {}
     if (_window['floating'] == true) {
       final size = (_window['size'] as List).cast<int>();
       final at = (_window['at'] as List).cast<int>();

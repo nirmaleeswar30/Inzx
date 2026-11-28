@@ -1,12 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inzx/screens/widgets/desktop_player_bar.dart';
 import 'package:inzx/screens/widgets/desktop_shell.dart';
+import 'package:inzx/services/desktop/mini_window_size.dart';
 
 import '../helpers/fake_desktop_window.dart';
+
+/// The miniplayer size the platform running the tests asks for.
+final _miniSize = Platform.isLinux
+    ? Size(kLinuxMiniWidth.toDouble(), kLinuxMiniHeight.toDouble())
+    : const Size(320, 340);
 
 void main() {
   testWidgets(
@@ -51,7 +58,7 @@ void main() {
               await restoreGate?.future;
             }
             size = Size(width, height);
-            if (width == 320 && failEntry) {
+            if (width == _miniSize.width && failEntry) {
               throw PlatformException(code: 'resize-applied-but-entry-failed');
             }
           case 'setFullScreen':
@@ -116,7 +123,7 @@ void main() {
       failEntry = true;
       failRestore = true;
       await finish(enterDesktopMiniMode(captureWindow: () async => null));
-      expect(size, const Size(320, 340));
+      expect(size, _miniSize);
       expect(desktopMiniMode.value, isTrue);
 
       failRestore = false;
