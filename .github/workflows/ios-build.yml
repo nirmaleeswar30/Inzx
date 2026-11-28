@@ -114,8 +114,13 @@ jobs:
             exit 1
           fi
           release_version="$version+$BUILD_NUMBER"
-          flutter_revision=$(shorebird api '/apps/{appId}/releases' --paginate -F per_page=100 \
-            --jq ".releases[] | select(.version == \"$release_version\") | .flutter_revision")
+          releases=$(shorebird api GET '/apps/{appId}/releases' --paginate -F per_page=100)
+          flutter_revision=$(ruby -rjson -e '
+            version = ARGV.fetch(0)
+            releases = JSON.parse(STDIN.read).fetch("releases")
+            matches = releases.select { |release| release.fetch("version") == version }
+            puts matches.map { |release| release.fetch("flutter_revision") || "null" }.uniq
+          ' "$release_version" <<< "$releases")
           if [[ -z "$flutter_revision" ]]; then
             flutter_revision="$FLUTTER_VERSION"
           elif [[ ! "$flutter_revision" =~ ^[0-9a-f]{40}$ ]]; then
