@@ -114,10 +114,15 @@ jobs:
             exit 1
           fi
           release_version="$version+$BUILD_NUMBER"
+          # On a fresh runner, CLI initialization can print shell completion
+          # setup to stdout before the command's JSON response.
+          shorebird flutter path >&2
           releases=$(shorebird api GET '/apps/{appId}/releases' --paginate -F per_page=100)
           flutter_revision=$(ruby -rjson -e '
             version = ARGV.fetch(0)
-            releases = JSON.parse(STDIN.read).fetch("releases")
+            output = STDIN.read
+            json_start = output.index(/^\s*\{/) or abort "Shorebird did not return a release list"
+            releases = JSON.parse(output[json_start..]).fetch("releases")
             matches = releases.select { |release| release.fetch("version") == version }
             puts matches.map { |release| release.fetch("flutter_revision") || "null" }.uniq
           ' "$release_version" <<< "$releases")
