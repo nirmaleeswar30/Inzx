@@ -242,6 +242,9 @@ AX_API void* ax_model_open(const char* path, int threads) {
     Ort::SessionOptions options;
     options.SetIntraOpNumThreads(threads > 0 ? threads : 1);
     options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+    // Beat and vocal inference alternate with decoding and DSP. Park each
+    // model's workers between runs so they don't compete with playback or UI.
+    options.AddConfigEntry("session.force_spinning_stop", "1");
     // As BitChord: no arena or memory patterns, since analysis runs a few
     // times per track and holding tens of megabytes between runs isn't worth it.
     options.DisableCpuMemArena();

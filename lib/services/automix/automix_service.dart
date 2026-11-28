@@ -137,10 +137,10 @@ class AutomixService extends ChangeNotifier {
     final processors = logicalProcessors;
     return {
       AutomixPerformanceMode.efficient.wire: 1,
-      AutomixPerformanceMode.balanced.wire: math.max(
-        2,
-        math.min(4, processors ~/ 4),
-      ),
+      // On Windows, leave more CPU time for rendering while Automix runs.
+      AutomixPerformanceMode.balanced.wire: Platform.isWindows
+          ? math.min(2, processors)
+          : math.max(2, math.min(4, processors ~/ 4)),
       AutomixPerformanceMode.performance.wire: math.max(
         4,
         math.min(8, processors ~/ 2),
