@@ -2630,7 +2630,10 @@ class AudioPlayerService {
       }
     });
 
-    player.currentIndexStream.listen((playerIndex) {
+    // just_audio 0.10 repeats the index on every playback event (0.9 sent
+    // changes only). A repeat from the old source, while the next song loads,
+    // would map through stale queue indices and put the old song back.
+    player.currentIndexStream.distinct().listen((playerIndex) {
       if (!identical(player, _player)) return;
       if (playerIndex == null) return;
       if (playerIndex < 0 || playerIndex >= _activeSourceQueueIndices.length) {
@@ -3414,6 +3417,9 @@ class AudioPlayerService {
         'position_ms': startPosition?.inMilliseconds ?? 0,
       });
     }
+    // A new song is never blended into: drop any Automix blend in flight
+    // before the queue and the players change under it.
+    await _dropAutomixBlend();
     _holdPlayback = startPaused;
     if (startPaused) await pause(fromConnect: true);
 
@@ -3683,7 +3689,9 @@ class AudioPlayerService {
     _currentIndex = index;
     _holdPlayback = false;
     _currentTrack = _queue[index];
-    unawaited(_loadAndPlayCurrent());
+    // Stale until the new source loads (see _loadAndPlayCurrent).
+    _activeSourceQueueIndices = const <int>[];
+    unawaited(_dropAutomixBlend().then((_) => _loadAndPlayCurrent()));
   }
 
   /// Clear the queue
@@ -3735,6 +3743,9 @@ class AudioPlayerService {
   /// 3. Not re-validating on play (validation done during prefetch)
   Future<void> _loadAndPlayCurrent() async {
     if (_currentIndex < 0 || _currentIndex >= _queue.length) return;
+    // The playing source's queue indices are stale from here: until the new
+    // source sets its own, nothing the old one reports may move the queue.
+    _activeSourceQueueIndices = const <int>[];
     _flushWatchtimeForCurrentTrackBeforeSwitch();
 
     _crossfadeTriggeredForTrack = false;
@@ -4697,6 +4708,15 @@ class AudioPlayerService {
 
   bool get _automixOn =>
       AutomixService.instance.enabled && !_jamsModeEnabled && !_inConnectGroup;
+
+  /// Automix's flags, for [DebugControl].
+  Map<String, Object?> get debugAutomixFlags => {
+    'clipActive': _automixClipActive,
+    'clipPlaying': _automixClipPlaying,
+    'mixing': _automixMixing,
+    'incomingIndex': _automixIncomingIndex,
+    'automixOn': _automixOn,
+  };
 
   /// Desktop: a rendered blend is playing on Automix's own player, and the
   /// UI follows it rather than either of these two (see
@@ -6060,6 +6080,23 @@ class AudioPlayerService {
     await seek(newPosition);
   }
 
+  /// The listener picked another song: drop any Automix blend in flight.
+  ///
+  /// A blend that is playing is left before anything else happens: leaving
+  /// hands the song back to a real player (which the next song then loads
+  /// onto) and ends [_automixClipActive], which until then keeps the main
+  /// player's state off the UI. One not yet heard is dropped in the background.
+  Future<void> _dropAutomixBlend() async {
+    final playing =
+        _automixClipActive ||
+        (AutomixService.instance.desktopEngine?.clipActive ?? false);
+    if (playing) {
+      await AutomixService.instance.skip();
+    } else {
+      unawaited(AutomixService.instance.skip());
+    }
+  }
+
   /// Skip to next track
   /// Uses pre-built playlist for instant skip if available (OuterTune approach)
   Future<void> skipToNext({bool fromConnect = false}) async {
@@ -6067,11 +6104,7 @@ class AudioPlayerService {
     if (!fromConnect && transport != null) return transport({'action': 'next'});
     _holdPlayback = false;
     // A skip is never blended: drop any Automix blend in flight first.
-    if (_automixClipActive) {
-      await AutomixService.instance.skip();
-    } else {
-      unawaited(AutomixService.instance.skip());
-    }
+    await _dropAutomixBlend();
     // In Jams mode, emit track complete event and let sync controller handle it
     if (_jamsModeEnabled) {
       if (kDebugMode) {
@@ -6105,11 +6138,7 @@ class AudioPlayerService {
   Future<void> skipToPrevious({bool fromConnect = false}) async {
     final transport = connectTransport;
     if (!fromConnect && transport != null) return transport({'action': 'previous'});
-    if (_automixClipActive) {
-      await AutomixService.instance.skip();
-    } else {
-      unawaited(AutomixService.instance.skip());
-    }
+    await _dropAutomixBlend();
     if (_queue.isEmpty) return;
 
     // If more than 3 seconds in, restart current track

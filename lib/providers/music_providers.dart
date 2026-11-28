@@ -32,6 +32,7 @@ import '../data/sources/music_local_source.dart';
 import '../core/services/cache/hive_service.dart';
 import '../data/entities/color_cache_entity.dart';
 import '../core/providers/settable_provider.dart';
+import '../services/desktop/debug_control.dart';
 
 /// Provider for the audio handler (initialized once)
 final audioHandlerProvider = Provider<InzxAudioHandler?>((ref) {
@@ -52,6 +53,7 @@ final audioPlayerServiceProvider = Provider<player.AudioPlayerService>((ref) {
   final playerService = player.AudioPlayerService();
   // Inject authenticated InnerTubeService for personalized radio
   playerService.setInnerTubeService(innerTubeService);
+  unawaited(DebugControl.maybeStart(playerService));
 
   // Listen to auth state changes and refresh when auth changes
   // Use fireImmediately: false to prevent modification during initialization

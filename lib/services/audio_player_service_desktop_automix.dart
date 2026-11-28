@@ -270,7 +270,12 @@ extension _DesktopLoudnessWiring on AudioPlayerService {
     unawaited(loudness.load());
     loudness.addListener(_applyDesktopLoudness);
     for (final player in [_primaryPlayer, _secondaryPlayer]) {
-      player.sequenceStateStream.listen((_) => _applyDesktopLoudness());
+      // just_audio 0.10 repeats the sequence state on every playback event:
+      // re-level only when the player's song changes.
+      player.sequenceStateStream
+          .map((_) => _trackIdOn(player))
+          .distinct()
+          .listen((_) => _applyDesktopLoudness());
     }
   }
 

@@ -9,6 +9,7 @@ import '../../core/providers/theme_provider.dart';
 import '../../core/utils/platform_utils.dart';
 import '../../services/canvas/canvas_artwork.dart';
 import '../../services/canvas/canvas_repository.dart';
+import '../../services/canvas/hls_rendition.dart';
 import '../../services/canvas/mpv_canvas_player.dart';
 
 /// Renders looping animated motion artwork (Canvas) over the static album art.
@@ -203,12 +204,12 @@ class _AnimatedAlbumArtViewState extends ConsumerState<AnimatedAlbumArtView>
     }
   }
 
-  /// A local copy of a direct MP4 when the cache can get one, else [url]
-  /// (HLS always streams).
+  /// A local copy of a direct MP4 when the cache can get one, else [url].
+  /// HLS always streams, from the one rendition worth playing.
   Future<String> _localOrUrl(String url, CanvasSource source) async {
     final isHls =
         url.toLowerCase().contains('.m3u8') || source == CanvasSource.appleMusic;
-    if (isHls) return url;
+    if (isHls) return pickHlsRendition(url);
     try {
       final file = await DefaultCacheManager()
           .getSingleFile(url)
