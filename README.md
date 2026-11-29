@@ -3,11 +3,12 @@
 
 **A beautiful, open-source YouTube Music client for Android, iOS (beta), Windows & Linux** — dynamic theming, word-level synced lyrics, AI lyric translation, DJ Automix, AutoEQ studio calibration, high-quality audio streaming, Inzx Connect multi-device sync, and real-time listening sessions.
 
-[![Latest Release](https://img.shields.io/github/v/release/nirmaleeswar30/Inzx?label=release&logo=github)](https://github.com/nirmaleeswar30/Inzx/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/nirmaleeswar30/Inzx/total?logo=github&color=success)](https://github.com/nirmaleeswar30/Inzx/releases)
-[![Flutter](https://img.shields.io/badge/Flutter-3-02569B?logo=flutter)](https://flutter.dev)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20Linux-3DDC84?logo=android&logoColor=white)](#installation)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/nirmaleeswar30/Inzx?style=for-the-badge&label=Release&logo=github&logoColor=white)](https://github.com/nirmaleeswar30/Inzx/releases/latest)
+[![Release downloads](https://img.shields.io/github/downloads/nirmaleeswar30/Inzx/total?style=for-the-badge&label=Release%20downloads&logo=github&logoColor=white&color=success)](https://github.com/nirmaleeswar30/Inzx/releases)
+[![Flutter](https://img.shields.io/badge/Built_with-Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev/)
+
+[![Platforms](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20Linux-3DDC84?style=for-the-badge)](#-installation)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
 [Website](https://inzx.nirmaleeswar.dev/) • [Features](#-features) • [Screenshots](#-screenshots) • [Installation](#-installation) • [Build from Source](#-building-from-source) • [Contributing](#-contributing)
 
@@ -16,12 +17,15 @@
 > [!WARNING]
 > Inzx is **only** available on the platforms listed in this README. It is **not** on the Play Store or any other site claiming to offer official releases. If we ever publish to additional platforms, it will be announced here. Please avoid unofficial or modified builds for your safety.
 
-<div align="center">
-
-[<img src="assets/badge-obtainium.png" alt="Get it on Obtainium" height="42">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/nirmaleeswar30/Inzx/)⠀
-[<img src="assets/badge-github.png" alt="Get it on GitHub" height="42">](https://github.com/nirmaleeswar30/Inzx/releases/latest)
-
-</div>
+<p align="center">
+  <a href="https://github.com/nirmaleeswar30/Inzx/releases/latest">
+    <img src="assets/badge-github.png" alt="Get it on GitHub" height="48" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/nirmaleeswar30/Inzx/">
+    <img src="assets/badge-obtainium.png" alt="Get it on Obtainium" height="48" />
+  </a>
+</p>
 
 
 ## ⚠️ Disclaimer
