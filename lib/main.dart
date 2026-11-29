@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
@@ -49,10 +48,6 @@ import 'services/dynamic_font_service.dart';
 import 'services/inzx_connect_service.dart';
 
 InzxAudioHandler? audioHandler;
-
-/// Flutter's performance overlay: on unless `INZX_PERF_OVERLAY=0`.
-final bool _perfOverlay =
-    Platform.environment['INZX_PERF_OVERLAY'] != '0';
 
 final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
@@ -473,8 +468,6 @@ class _InzxAppState extends ConsumerState<InzxApp> {
       navigatorKey: rootNavigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      // INZX_PERF_OVERLAY=1 shows the raster and UI thread frame times.
-      showPerformanceOverlay: _perfOverlay,
       scrollBehavior: isDesktop ? const DesktopScrollBehavior() : null,
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       locale: locale,
