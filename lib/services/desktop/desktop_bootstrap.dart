@@ -270,14 +270,29 @@ Future<void> initDesktopPlatform() async {
 
 bool _closing = false;
 
+/// The engine asks before quitting (on Linux, however the window is closed).
+/// Clean up, then answer "exit" so the engine quits on this one request.
+/// Answering "cancel" and then calling exitApplication left two exit
+/// requests open, and GTK's engine replied to the first after tearing down:
+/// a SIGSEGV on every close.
 Future<AppExitResponse> _onExitRequested() async {
-  unawaited(closeDesktopApp());
-  return AppExitResponse.cancel;
+  // Already closing: that close finishes the job.
+  if (!await _prepareToClose()) return AppExitResponse.cancel;
+  return AppExitResponse.exit;
 }
 
 /// Ends the app, installing a downloaded update on the way out.
 Future<void> closeDesktopApp() async {
-  if (_closing) return;
+  if (!await _prepareToClose()) return;
+  // Ends the message loop (Windows) or the GTK application (Linux) without
+  // asking again.
+  await ServicesBinding.instance.exitApplication(AppExitType.required);
+}
+
+/// Hides the window and applies a downloaded update. False when a close is
+/// already under way.
+Future<bool> _prepareToClose() async {
+  if (_closing) return false;
   _closing = true;
   // Hide the window before the updater or native teardown can hold it open.
   try {
@@ -292,7 +307,5 @@ Future<void> closeDesktopApp() async {
   } catch (_) {
     // Never keep the window from closing over an update.
   }
-  // Ends the message loop (Windows) or the GTK application (Linux) without
-  // asking again.
-  await ServicesBinding.instance.exitApplication(AppExitType.required);
+  return true;
 }
