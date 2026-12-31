@@ -1,5 +1,5 @@
 <div align="center">
-	<img src="assets/brand_transparent.png" alt="Inzx Logo" width=""/>
+	<img src="assets/brand_transparent.png" alt="Inzx Logo" width="650"/>
 
 **A beautiful, open-source YouTube Music client for Android, iOS (beta), Windows & Linux** — dynamic theming, word-level synced lyrics, AI lyric translation, DJ Automix, AutoEQ studio calibration, high-quality audio streaming, Inzx Connect multi-device sync, and real-time listening sessions.
 
@@ -189,13 +189,10 @@ Inzx is free and open source. If it makes your day a little better, consider sup
 
 <div align="center">
 
-| **Home Screen Widgets** |
-|:---:|
-| <img src="./.github/screenshots/widgets.jpg" alt="Home Screen Widgets" width="360" style="max-width:100%" /> |
+| **Home Screen Widgets** | **Share Song Card** | **Share Lyrics Card** |
+|:---:|:---:|:---:|
+| <img src="./.github/screenshots/widgets.jpg" alt="Home Screen Widgets" width="360" style="max-width:100%" /> | <img src="./.github/screenshots/sharesongcard.jpg" alt="Share Song Card" width="300" style="max-width:100%" /> | <img src="./.github/screenshots/sharelyricscard.jpg" alt="Share Lyrics Card" width="300" style="max-width:100%" /> |
 
-| **Share Song Card** | **Share Lyrics Card** |
-|:---:|:---:|
-| <img src="./.github/screenshots/sharesongcard.jpg" alt="Share Song Card" width="300" style="max-width:100%" /> | <img src="./.github/screenshots/sharelyricscard.jpg" alt="Share Lyrics Card" width="300" style="max-width:100%" /> |
 
 | **Android Auto** | **Android Auto — Now Playing** |
 |:---:|:---:|
@@ -446,4 +443,3 @@ For larger features, please open an issue first so we can align on the approach.
 ## 📄 License
 
 Released under the [GNU General Public License v3.0](LICENSE).
-
